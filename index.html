@@ -1,3 +1,173 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/svg+xml" href="./icon.svg"><title>Astronomical Explorer</title><style>
-:root{color-scheme:dark;--bg:#0b111c;--panel:#141f30;--ink:#e5edf9;--muted:#9baec7;--accent:#f8c65b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui}body.day{color-scheme:light;--bg:#e4edf7;--panel:#fff;--ink:#14243a;--muted:#52657c}body.red{--bg:#100000;--panel:#210000;--ink:#ff6868;--muted:#d04c4c;--accent:#ff5050}main{max-width:850px;margin:auto;padding:18px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:25px;margin:8px 0}h2{font-size:17px}small,p{color:var(--muted)}section{background:var(--panel);border-radius:20px;padding:16px;margin:12px 0}button,input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--muted);border-radius:9px;padding:9px;max-width:100%}button{cursor:pointer}label{display:inline-flex;align-items:center;gap:6px;margin:5px} .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}.tile{background:var(--bg);padding:12px;border-radius:12px}.tile b{font-size:20px}svg{width:100%;max-height:500px;display:block}input[type=range]{width:100%}#camera{position:relative;overflow:hidden}video{width:100%;display:block}#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.red svg,.red video{filter:grayscale(1) sepia(1) saturate(8) hue-rotate(310deg)}.muted{color:var(--muted)}
-</style><main><header><div><small>CELESTIAL NAVIGATION / 4.0</small><h1>Astronomical Explorer</h1></div><button id="full">⛶</button></header><section><div class="row"><button id="gps">Use GPS</button><button id="sensor">Start compass</button><button id="cal">Calibrate</button><select id="theme"><option value="auto">Auto theme</option><option value="dark">Dark</option><option value="day">Light</option><option value="red">Red night</option></select></div><p id="status">Glasgow default · north-up · hold phone flat for compass</p><div class="row"><label>Lat <input id="lat" type="number" min="-90" max="90" step="any" value="55.8642" style="width:110px"></label><label>Lon <input id="lon" type="number" min="-180" max="180" step="any" value="-4.2518" style="width:110px"></label><button id="loc">Apply</button></div><div class="row"><label>North <select id="north"><option value="true">True</option><option value="mag">Magnetic</option></select></label><label>Declination ° <input id="decl" type="number" min="-180" max="180" step=".1" value="-1.5" style="width:90px"></label><button id="mag">Calculate offline</button></div><small id="magstatus">Offline dipole approximation; not full WMM2025. East positive.</small></section><section><div class="row"><label><input type="checkbox" id="paths" checked> Paths</label><label><input type="checkbox" id="planets" checked> Planets & Polaris</label><label><input type="checkbox" id="altmode" checked> Altitude map</label></div><div class="row"><button id="switchSky">Open 3D planetarium</button></div><div id="planetarium" hidden><canvas id="dome" style="width:100%;height:440px;touch-action:none;border-radius:14px;background:#050914"></canvas><div class="row"><button id="follow">Follow phone: off</button><button id="loadStars">Load full catalogue online</button><label><input id="clines" type="checkbox" checked> Lines</label><label><input id="cbounds" type="checkbox"> Boundaries</label><label><input id="cnames" type="checkbox" checked> Names</label><label>Zoom <input id="zoom" type="range" min="25" max="120" value="80"></label></div><p id="catalogStatus">Built-in bright-star sample. Drag to explore; pinch or use zoom.</p></div><svg id="sky" viewBox="0 0 400 400" role="img" aria-label="Sky compass"></svg><small>Centre = zenith in altitude mode; outer ring = horizon. Dim objects below horizon stay on the rim. Paths show the selected UTC day.</small><div id="cards" class="grid"></div></section><section><h2>Time travel</h2><div class="row"><button id="live">Live now</button><input id="date" type="datetime-local"><button id="play">▶ Play</button><select id="speed"><option value="1">1×</option><option value="60">60×</option><option value="300" selected>300×</option><option value="3600">3600×</option><option value="86400">86400×</option><option value="-3600">Reverse 3600×</option></select></div><input id="slider" type="range" min="-1440" max="1440" step="5" value="0"><p id="clock"></p><small>Slider offsets selected time by up to 24 hours. Date input uses device local time.</small></section><section><h2>Event timeline · UTC day</h2><div id="events" class="grid"></div></section><section><h2>Sky visibility</h2><button id="weather">Check cloud forecast</button><div class="tile"><small>Stargazing quality · estimated</small><br><b id="quality">—</b><progress id="qualitybar" max="100" value="0" style="width:100%"></progress><p id="qualitydetail">Load forecast for a complete score.</p></div><p id="weatherout">Online forecast from Open-Meteo.</p></section><section><h2>Camera sky overlay (experimental)</h2><button id="ar">Start / stop camera</button><p>Approximate overlay using absolute device orientation; camera field of view assumed 60°. Hold upright. Never look directly at the Sun.</p><div id="camera" hidden><video id="video" playsinline autoplay muted></video><svg id="overlay" viewBox="0 0 400 300"></svg></div></section><small>Approximate astronomical model · not for navigation or solar viewing safety · GPS, camera and installation require HTTPS or localhost.</small></main><script src="model.js"></script><script src="app.js"></script><script src="upgrade.js"></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Astronomical Explorer</title>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <h1>Astronomical Explorer</h1>
+      <button id="settings" aria-haspopup="dialog">Settings</button>
+    </header>
+
+    <nav class="navigation" aria-label="Sky tools">
+      <button type="button" data-view="now" aria-current="page">Now</button>
+      <button type="button" data-view="tonight">Tonight</button>
+      <button type="button" data-view="explore">Explore</button>
+    </nav>
+
+    <div class="location-bar">
+      <button id="location" aria-haspopup="dialog"><span id="locationLabel">Glasgow</span><small id="locationSource">Example location</small></button>
+      <time id="clock"></time>
+    </div>
+
+    <section id="now" aria-labelledby="nowTitle">
+      <div class="now-layout">
+        <div class="panel map-panel">
+          <div class="panel-header"><h2 id="nowTitle">Sky map</h2><small id="orientation">North up</small></div>
+          <svg id="sky" viewBox="0 0 400 400" role="img" aria-label="Live sky map"></svg>
+          <div class="map-legend"><small>Horizon ring · centre is straight up · dim objects are below the horizon</small></div>
+          <details class="disclosure">
+            <summary>Map options</summary>
+            <div class="options">
+              <label><input type="checkbox" id="paths"> Sun and Moon paths</label>
+              <label><input type="checkbox" id="planets" checked> Planets and Polaris</label>
+              <label><input type="checkbox" id="altmode" checked> Show height on map</label>
+              <label><input type="checkbox" id="below"> Show planets and Polaris below the horizon</label>
+            </div>
+          </details>
+        </div>
+        <div class="panel objects-panel">
+          <h2>Above the horizon</h2>
+          <div id="targetDirection" class="direction" aria-live="polite"></div>
+          <button id="sensor" type="button">Follow my phone</button>
+          <p id="compassStatus" class="feedback" role="status" hidden></p>
+          <div id="cards" class="object-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tonight" aria-labelledby="tonightTitle" hidden>
+      <div class="panel">
+        <div class="panel-header"><h2 id="tonightTitle">Tonight</h2><small id="nightDate"></small></div>
+        <div class="summary-grid">
+          <div class="tile">
+            <h3>Astronomical darkness</h3>
+            <strong id="darkTime">—</strong>
+            <p id="darkDetail"></p>
+          </div>
+          <div class="tile">
+            <h3>Cloud forecast</h3>
+            <strong id="cloudValue">—</strong>
+            <p id="weatherout" role="status">Forecast from Open-Meteo</p>
+            <button id="weather">Refresh forecast</button>
+          </div>
+        </div>
+        <h3 id="nightObjectsTitle">Above the horizon</h3>
+        <div id="nightObjects" class="night-objects"></div>
+        <details class="disclosure">
+          <summary>See all events</summary>
+          <div id="events" class="event-list"></div>
+        </details>
+        <details id="planning" class="disclosure">
+          <summary>Pick a date</summary>
+          <div class="options">
+            <label>Local date and time <input id="date" type="datetime-local" step="60"></label>
+            <button id="live">Return to tonight</button>
+          </div>
+          <p id="dateStatus" class="feedback" role="status" hidden></p>
+          <div class="options">
+            <button id="play">Play time</button>
+            <label>Speed <select id="speed"><option value="1">1×</option><option value="60">60×</option><option value="300" selected>300×</option><option value="3600">3600×</option><option value="86400">86400×</option><option value="-3600">Reverse 3600×</option></select></label>
+            <label class="slider">Time offset <input id="slider" type="range" min="-1440" max="1440" step="5" value="0"><output id="offsetLabel" for="slider">0 min</output></label>
+          </div>
+          <p id="planClock"></p>
+        </details>
+        <details class="disclosure">
+          <summary>Visibility details</summary>
+          <div class="tile">
+            <h3>Estimated stargazing quality</h3>
+            <strong id="quality">—</strong>
+            <progress id="qualitybar" max="100" value="0" aria-label="Estimated stargazing quality"></progress>
+            <p id="qualitydetail"></p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="explore" aria-labelledby="exploreTitle" hidden>
+      <div class="panel">
+        <div class="panel-header"><h2 id="exploreTitle">3D planetarium</h2><button id="follow">Follow my phone</button></div>
+        <p id="domeStatus" class="feedback" role="status" hidden></p>
+        <label id="plannedSkyOption" hidden><input id="plannedSky" type="checkbox"> Use planned time</label>
+        <canvas id="dome" aria-label="Interactive 3D sky"></canvas>
+        <div class="options">
+          <label class="slider">Zoom <input id="zoom" type="range" min="25" max="120" value="80"></label>
+        </div>
+        <p id="catalogStatus" role="status">Bright stars · drag to explore</p>
+        <details class="disclosure">
+          <summary>Planetarium options</summary>
+          <div class="options">
+            <label><input id="clines" type="checkbox" checked> Constellation lines</label>
+            <label><input id="cbounds" type="checkbox"> Boundaries</label>
+            <label><input id="cnames" type="checkbox" checked> Names</label>
+            <button id="loadStars">Load full catalogue online</button>
+          </div>
+        </details>
+      </div>
+      <details class="panel camera-panel">
+        <summary>Camera sky overlay</summary>
+        <p>Experimental. Hold your phone upright. Never look directly at the Sun.</p>
+        <button id="ar">Start camera</button>
+        <p id="cameraStatus" class="feedback" role="status" hidden></p>
+        <div id="camera" hidden><video id="video" playsinline autoplay muted></video><svg id="overlay" viewBox="0 0 400 300" aria-hidden="true"></svg></div>
+      </details>
+    </section>
+
+    <footer>Approximate sky positions. For observation only.</footer>
+  </main>
+
+  <dialog id="locationDialog" aria-labelledby="locationTitle">
+    <div class="panel-header"><h2 id="locationTitle">Observing location</h2><form method="dialog"><button>Close</button></form></div>
+    <button id="gps" class="primary">Use my location</button>
+    <p id="locationStatus" role="status" class="feedback"></p>
+    <details id="coordinates" class="disclosure">
+      <summary>Enter coordinates</summary>
+      <form id="locationForm">
+        <label>Latitude <input id="lat" type="number" min="-90" max="90" step="any" value="55.8642" required></label>
+        <label>Longitude <input id="lon" type="number" min="-180" max="180" step="any" value="-4.2518" required></label>
+        <button id="loc" type="submit">Apply location</button>
+      </form>
+    </details>
+    <button id="example" class="text-button">Use Glasgow example</button>
+  </dialog>
+
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="panel-header"><h2 id="settingsTitle">Settings</h2><form method="dialog"><button>Close</button></form></div>
+    <div class="options">
+      <label>Theme <select id="theme"><option value="auto">Auto</option><option value="dark" selected>Dark</option><option value="day">Light</option><option value="red">Red night</option></select></label>
+      <button id="full">Fullscreen</button>
+    </div>
+    <h3>Compass</h3>
+    <div class="options">
+      <label>North reference <select id="north"><option value="true">True north</option><option value="mag">Magnetic north</option></select></label>
+      <label>Declination ° <input id="decl" type="number" min="-180" max="180" step=".1" value="-1.5"></label>
+      <button id="mag">Estimate offline</button>
+      <button id="cal">Calibrate compass</button>
+    </div>
+    <p id="magstatus">Offline dipole estimate. East is positive.</p>
+  </dialog>
+
+  <script src="vendor/tz-lookup.js"></script>
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+  <script src="upgrade.js"></script>
+  <script src="interface.js"></script>
+</body>
+</html>
